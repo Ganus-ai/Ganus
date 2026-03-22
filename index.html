@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ganus AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-transition { transition: transform 0.3s ease-in-out; }
+        .glass-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        /* Hide scrollbars but keep functionality */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        pre { background: #1e1e1e; color: #d4d4d4; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+        code { font-family: 'Fira Code', monospace; font-size: 0.9rem; }
+        .typing-dot { animation: blink 1.4s infinite both; }
+        @keyframes blink { 0% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0.2; } }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-[#131314] text-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <div id="loading" class="fixed inset-0 z-[100] flex items-center justify-center bg-white dark:bg-[#131314]">
+        <div class="flex flex-col items-center">
+            <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="mt-4 font-medium text-gray-600 dark:text-gray-400">Initializing Ganus...</p>
+        </div>
+    </div>
+
+    <div id="app" class="hidden flex h-screen overflow-hidden">
+        
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-gray-100 dark:bg-[#1e1f20] sidebar-transition -translate-x-full lg:translate-x-0 border-r border-gray-200 dark:border-gray-800 flex flex-col">
+            <div class="p-4 flex items-center justify-between">
+                <h1 class="text-xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">Ganus</h1>
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="Stack-6L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <button onclick="createNewChat()" class="mx-4 mb-4 flex items-center gap-3 px-4 py-3 rounded-full bg-gray-200 dark:bg-[#2b2c2e] hover:bg-gray-300 dark:hover:bg-gray-600 transition-all text-sm font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-width="2" stroke-linecap="round"/></svg>
+                New Chat
+            </button>
+
+            <div id="chat-history" class="flex-1 overflow-y-auto px-2 space-y-1 no-scrollbar">
+                </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-2">
+                <button onclick="toggleSettings()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-width="2"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-width="2"/></svg>
+                    Settings
+                </button>
+                <button onclick="toggleDarkMode()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" stroke-width="2"/></svg>
+                    Appearance
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col relative w-full lg:ml-0 overflow-hidden">
+            <header class="lg:hidden p-4 flex items-center border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-[#131314]/80 glass-blur sticky top-0 z-30">
+                <button onclick="toggleSidebar()" class="p-2 mr-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <span class="font-semibold">Ganus</span>
+            </header>
+
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 no-scrollbar pb-32">
+                <div id="welcome-screen" class="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-50">
+                    <h2 class="text-3xl font-medium">Hello, how can I help?</h2>
+                    <p>Start a conversation or select a previous chat.</p>
+                </div>
+            </div>
+
+            <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-white dark:from-[#131314] via-white dark:via-[#131314] to-transparent">
+                <div class="max-w-3xl mx-auto relative group">
+                    <textarea id="user-input" rows="1" placeholder="Enter a prompt here..." 
+                        class="w-full p-4 pr-16 rounded-2xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1e1f20] focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none shadow-sm transition-all"
+                        onkeydown="handleKeydown(event)"></textarea>
+                    <button id="send-btn" onclick="sendMessage()" class="absolute right-3 bottom-3 p-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+                <p class="text-[10px] text-center mt-2 text-gray-500">Ganus may display inaccurate info. Always check its responses.</p>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4 glass-blur">
+        <div class="bg-white dark:bg-[#1e1f20] w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div class="p-6 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
+                <h3 class="text-lg font-bold">Settings</h3>
+                <button onclick="toggleSettings()" class="text-gray-500 hover:text-black dark:hover:text-white">✕</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">OpenRouter API Key</label>
+                    <input type="password" id="api-key" placeholder="sk-or-..." class="w-full p-2.5 rounded-lg border dark:border-gray-700 dark:bg-[#131314] focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Model Name</label>
+                    <input type="text" id="model-name" placeholder="deepseek/deepseek-r1:free" class="w-full p-2.5 rounded-lg border dark:border-gray-700 dark:bg-[#131314] focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">System Prompt</label>
+                    <textarea id="system-prompt" rows="3" class="w-full p-2.5 rounded-lg border dark:border-gray-700 dark:bg-[#131314] focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                </div>
+                <button onclick="saveSettings()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition-colors">Save & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let state = {
+            chats: JSON.parse(localStorage.getItem('ganus_chats')) || [],
+            currentChatId: null,
+            isDark: localStorage.getItem('ganus_dark') === 'true',
+            settings: JSON.parse(localStorage.getItem('ganus_settings')) || {
+                apiKey: '',
+                model: 'deepseek/deepseek-r1:free',
+                systemPrompt: 'You are Ganus, a helpful and concise AI assistant.'
+            }
+        };
+
+        // --- Initializers ---
+        window.onload = () => {
+            const loading = document.getElementById('loading');
+            const app = document.getElementById('app');
+            
+            // Apply theme
+            if (state.isDark) document.documentElement.classList.add('dark');
+            
+            // Load settings into inputs
+            document.getElementById('api-key').value = state.settings.apiKey;
+            document.getElementById('model-name').value = state.settings.model;
+            document.getElementById('system-prompt').value = state.settings.systemPrompt;
+
+            renderChatHistory();
+            
+            // Start fresh if no chats
+            if (state.chats.length === 0) createNewChat();
+            else loadChat(state.chats[0].id);
+
+            loading.classList.add('hidden');
+            app.classList.remove('hidden');
+        };
+
+        // --- Core Functions ---
+        function createNewChat() {
+            const id = Date.now().toString();
+            const newChat = {
+                id,
+                title: 'New Chat',
+                messages: [],
+                systemPrompt: state.settings.systemPrompt
+            };
+            state.chats.unshift(newChat);
+            saveState();
+            loadChat(id);
+            renderChatHistory();
+        }
+
+        function loadChat(id) {
+            state.currentChatId = id;
+            const chat = state.chats.find(c => c.id === id);
+            const container = document.getElementById('chat-container');
+            const welcome = document.getElementById('welcome-screen');
+            
+            container.innerHTML = '';
+            if (chat.messages.length === 0) {
+                container.appendChild(welcome);
+            } else {
+                chat.messages.forEach(msg => appendMessageUI(msg.role, msg.content));
+            }
+            
+            renderChatHistory();
+            if (window.innerWidth < 1024) toggleSidebar(false);
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const content = input.value.trim();
+            if (!content || !state.settings.apiKey) {
+                if (!state.settings.apiKey) alert('Please set your API key in Settings first.');
+                return;
+            }
+
+            const chat = state.chats.find(c => c.id === state.currentChatId);
+            
+            // UI Updates
+            input.value = '';
+            input.style.height = 'auto';
+            if (chat.messages.length === 0) {
+                document.getElementById('welcome-screen')?.remove();
+                chat.title = content.substring(0, 30) + (content.length > 30 ? '...' : '');
+            }
+
+            const userMsg = { role: 'user', content };
+            chat.messages.push(userMsg);
+            appendMessageUI('user', content);
+            
+            const aiMsgId = 'ai-' + Date.now();
+            appendMessageUI('assistant', '', aiMsgId);
+            const aiContentEl = document.getElementById(aiMsgId);
+            
+            saveState();
+            renderChatHistory();
+
+            try {
+                const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${state.settings.apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: state.settings.model,
+                        messages: [
+                            { role: 'system', content: chat.systemPrompt },
+                            ...chat.messages
+                        ],
+                        stream: true
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullAiResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') break;
+                            try {
+                                const json = JSON.parse(data);
+                                const token = json.choices[0]?.delta?.content || '';
+                                fullAiResponse += token;
+                                aiContentEl.innerHTML = marked.parse(fullAiResponse);
+                                scrollBottom();
+                            } catch (e) {}
+                        }
+                    }
+                }
+                chat.messages.push({ role: 'assistant', content: fullAiResponse });
+                saveState();
+            } catch (err) {
+                aiContentEl.innerHTML = `<span class="text-red-500 italic">Error: ${err.message}. Check API key or connection.</span>`;
+            }
+        }
+
+        // --- UI Helpers ---
+        function appendMessageUI(role, content, id = null) {
+            const container = document.getElementById('chat-container');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `max-w-[85%] p-4 rounded-2xl ${
+                role === 'user' 
+                ? 'bg-blue-600 text-white shadow-sm' 
+                : 'bg-gray-100 dark:bg-[#1e1f20] dark:text-gray-100'
+            }`;
+            
+            const contentDiv = document.createElement('div');
+            if (id) contentDiv.id = id;
+            contentDiv.className = 'prose dark:prose-invert prose-sm max-w-none';
+            contentDiv.innerHTML = role === 'assistant' && !content ? '<span class="typing-dot">●</span><span class="typing-dot" style="animation-delay: 0.2s">●</span><span class="typing-dot" style="animation-delay: 0.4s">●</span>' : marked.parse(content);
+            
+            msgDiv.appendChild(contentDiv);
+            wrapper.appendChild(msgDiv);
+            container.appendChild(wrapper);
+            scrollBottom();
+        }
+
+        function renderChatHistory() {
+            const list = document.getElementById('chat-history');
+            list.innerHTML = state.chats.map(chat => `
+                <div onclick="loadChat('${chat.id}')" class="group flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${state.currentChatId === chat.id ? 'bg-gray-200 dark:bg-[#2b2c2e]' : 'hover:bg-gray-200 dark:hover:bg-[#2b2c2e]'}">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" stroke-width="2"/></svg>
+                        <span class="truncate text-sm font-medium">${chat.title}</span>
+                    </div>
+                    <button onclick="deleteChat(event, '${chat.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:text-red-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2"/></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function saveState() {
+            localStorage.setItem('ganus_chats', JSON.stringify(state.chats));
+            localStorage.setItem('ganus_settings', JSON.stringify(state.settings));
+            localStorage.setItem('ganus_dark', state.isDark);
+        }
+
+        // --- Interaction Handlers ---
+        function handleKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+            // Auto-resize textarea
+            e.target.style.height = 'auto';
+            e.target.style.height = (e.target.scrollHeight) + 'px';
+        }
+
+        function toggleSidebar(force) {
+            const sidebar = document.getElementById('sidebar');
+            const isClosing = typeof force === 'boolean' ? !force : !sidebar.classList.contains('-translate-x-full');
+            sidebar.classList.toggle('-translate-x-full', isClosing);
+        }
+
+        function toggleSettings() {
+            document.getElementById('settings-modal').classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            state.settings.apiKey = document.getElementById('api-key').value;
+            state.settings.model = document.getElementById('model-name').value || 'deepseek/deepseek-r1:free';
+            state.settings.systemPrompt = document.getElementById('system-prompt').value;
+            saveState();
+            toggleSettings();
+        }
+
+        function toggleDarkMode() {
+            state.isDark = !state.isDark;
+            document.documentElement.classList.toggle('dark');
+            saveState();
+        }
+
+        function deleteChat(e, id) {
+            e.stopPropagation();
+            state.chats = state.chats.filter(c => c.id !== id);
+            if (state.currentChatId === id) {
+                if (state.chats.length > 0) loadChat(state.chats[0].id);
+                else createNewChat();
+            }
+            saveState();
+            renderChatHistory();
+        }
+
+        function scrollBottom() {
+            const container = document.getElementById('chat-container');
+            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
